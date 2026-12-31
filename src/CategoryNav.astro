@@ -1,0 +1,9 @@
+---
+import { categories, categoryLink, getPosts, link } from './blog';
+const { current, catalog = false } = Astro.props;
+const posts = await getPosts();
+---
+<nav class={catalog ? 'catalogLinks' : 'topicTags'} aria-label="文章分类">
+  <a class={!current ? 'active' : ''} href={link()}>全部 <span class="num">{posts.length}</span></a>
+  {categories.map(({name}) => <a class={name === current ? 'active' : ''} href={categoryLink(name)}>{name} <span class="num">{posts.filter(post => post.data.category === name).length}</span></a>)}
+</nav>

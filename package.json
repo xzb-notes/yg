@@ -1,0 +1,14 @@
+{
+  "name": "yg-seasons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "offline": "astro build --outDir private-preview && node scripts/offline.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.5.5"
+  }
+}

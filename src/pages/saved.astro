@@ -1,0 +1,14 @@
+---
+import Layout from '../Layout.astro';
+import PostList from '../PostList.astro';
+import { getPosts } from '../blog';
+const posts = await getPosts();
+---
+<Layout title="收藏">
+  <section class="listing" id="saved-list">
+    <h1>我的收藏</h1><p class="quiet" id="saved-status" aria-live="polite"></p>
+    <p class="quiet" id="empty-saved" hidden>点文章旁的书签，就能在这台设备上找到它。</p>
+    <PostList posts={posts} />
+    <noscript><p>启用 JavaScript 后可查看本机收藏。</p></noscript>
+  </section>
+</Layout>

@@ -1,0 +1,23 @@
+---
+import Layout from '../Layout.astro';
+import { excerpt, getPosts, postLink } from '../blog';
+const posts = await getPosts();
+const entries = posts.map(post => ({
+  title: post.data.title,
+  category: post.data.category,
+  body: post.body,
+  excerpt: excerpt(post.body),
+  url: postLink(post.id),
+}));
+---
+<Layout title="搜索">
+  <section class="listing">
+    <h1>搜索</h1>
+    <label class="quiet" for="query">搜索标题、分类或正文</label>
+    <input type="search" id="query" class="search" placeholder="输入关键词" autocomplete="off">
+    <p class="quiet" id="search-status" aria-live="polite">共 {posts.length} 篇文章</p>
+    <div id="results"></div>
+    <script is:inline type="application/json" id="search-index" set:html={JSON.stringify(entries).replace(/</g, '\\u003c')} />
+    <noscript><p>全文搜索需要 JavaScript。也可以从主题页浏览文章。</p></noscript>
+  </section>
+</Layout>

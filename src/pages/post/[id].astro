@@ -1,0 +1,76 @@
+---
+import { render } from 'astro:content';
+import Layout from '../../Layout.astro';
+import { services } from '../../site-services';
+import { categoryLink, getPosts, postLink, excerpt, link } from '../../blog';
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: { post, previous: posts[index - 1], next: posts[index + 1] },
+  }));
+}
+const { post, previous, next } = Astro.props;
+const { Content } = await render(post);
+const comments = Astro.site ? services.comments : null;
+---
+<Layout title={post.data.title} description={excerpt(post.body)} cover={post.data.cover} reader>
+  <div class="articleTop between">
+    <a id="return-link" href={categoryLink(post.data.category)}>← {post.data.category}</a>
+    <div class="tools">
+      <button type="button" id="focus-mode" aria-pressed="false" aria-label="沉浸阅读" title="沉浸阅读" class="round">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
+      </button>
+      <button class="round" type="button" data-font="-1" aria-label="缩小字号">A−</button>
+      <button class="round" type="button" data-font="1" aria-label="放大字号">A+</button>
+      <button class="round" type="button" data-save={post.id} aria-label={'收藏《' + post.data.title + '》'} aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+      </button>
+    </div>
+  </div>
+  <article class="reader" data-id={post.id}>
+    <div class="readerTitle">
+      <a class="quiet" href={categoryLink(post.data.category)}>{post.data.category}</a>
+      <h1>{post.data.title}</h1>
+      {post.data.date && <time class="quiet" datetime={post.data.date}>{post.data.date}</time>}
+    </div>
+    {post.data.cover && (
+      <img
+        class="postIllustration"
+        src={link(post.data.cover)}
+        alt={post.data.coverAlt ?? ''}
+        width="1440"
+        height="960"
+        fetchpriority="high"
+      />
+    )}
+    <div class="prose"><Content /></div>
+    <div class="signature" aria-hidden="true"><span>yG</span></div>
+    <nav class="between turn" aria-label="篇章顺序">
+      {previous ? <a href={postLink(previous.id)}>← {previous.data.title}</a> : <span />}
+      {next && <a href={postLink(next.id)}>{next.data.title} →</a>}
+    </nav>
+    {comments && <section class="comments" aria-label="留言">
+      <h2>留言</h2>
+      <script is:inline src="https://giscus.app/client.js"
+        data-repo={comments.repo} data-repo-id={comments.repoId}
+        data-category={comments.category} data-category-id={comments.categoryId}
+        data-mapping="pathname" data-reactions-enabled="0" data-emit-metadata="0"
+        data-input-position="top" data-theme="preferred_color_scheme" data-lang="zh-CN"
+        data-loading="lazy" crossorigin="anonymous" async></script>
+    </section>}
+  </article>
+  <button type="button" id="clip-quote" hidden>生成摘抄卡</button>
+  <dialog id="quote-card" aria-labelledby="quote-heading">
+    <div class="dlgHead between">
+      <h2 id="quote-heading">摘抄</h2>
+      <button class="round" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button>
+    </div>
+    <div class="dlgBody">
+      <img alt="" />
+      <a download={post.data.title + ' · yG.png'}>保存图片</a>
+    </div>
+  </dialog>
+</Layout>

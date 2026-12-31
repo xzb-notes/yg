@@ -1,0 +1,24 @@
+---
+import Layout from '../Layout.astro';
+import { getPosts, postLink } from '../blog';
+const posts = await getPosts();
+const groups = new Map<string, typeof posts>();
+for (const post of [...posts].sort((a,b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''))) {
+  const month = post.data.date?.slice(0, 7) || '';
+  if (!groups.has(month)) groups.set(month, []);
+  groups.get(month)!.push(post);
+}
+---
+<Layout title="归档">
+  <section class="listing archive">
+    <h1>归档 <small>{posts.length} 篇</small></h1>
+    {[...groups].map(([month, list]) => <section class="month">
+      <h2>{month ? month.slice(0,4) + ' 年 ' + Number(month.slice(5)) + ' 月' : '未标日期'}</h2>
+      {list.map(({id, data}) => <a href={postLink(id)}>
+        {data.date && <time datetime={data.date}>{data.date.slice(8)} 日</time>}
+        <strong>{data.title}</strong>
+        <span class="quiet">{data.category}</span>
+      </a>)}
+    </section>)}
+  </section>
+</Layout>

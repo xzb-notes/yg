@@ -1,0 +1,21 @@
+---
+import Layout from '../../Layout.astro';
+import CategoryNav from '../../CategoryNav.astro';
+import PostList from '../../PostList.astro';
+import { categories, getPosts } from '../../blog';
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return categories.map(category => ({
+    params: { category: category.id },
+    props: { name: category.name, posts: posts.filter(post => post.data.category === category.name) },
+  }));
+}
+const { name, posts } = Astro.props;
+---
+<Layout title={name}>
+  <section class="listing topicPage">
+    <h1>{name}</h1>
+    <CategoryNav current={name} />
+    <PostList posts={posts} />
+  </section>
+</Layout>

@@ -1,0 +1,80 @@
+---
+import './style.css';
+import { link } from './blog';
+import { services } from './site-services';
+const analytics = Astro.site ? services.analytics : null;
+const { title, reader = false, cover = 'winter.webp', description = 'yG 的个人文集。写人间四季，记故人，也写给自己。' } = Astro.props;
+const pageTitle = title ? title + ' · yG·历程' : 'yG·历程';
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
+const isCurrent = (path: string) => path ? Astro.url.pathname.startsWith(link(path)) : Astro.url.pathname === link();
+const navigation = [
+  ['文集', ''], ['主题', 'category/'], ['归档', 'archive/'], ['收藏', 'saved/'],
+];
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{pageTitle}</title>
+    <meta name="description" content={description}>
+    <meta property="og:title" content={pageTitle}>
+    <meta property="og:description" content={description}>
+    <meta property="og:type" content={reader ? 'article' : 'website'}>
+    {canonical && <link rel="canonical" href={canonical.href}>}
+    {canonical && <meta property="og:url" content={canonical.href}>}
+    {Astro.site && <meta property="og:image" content={new URL(link(cover), Astro.site).href}>}
+    <link rel="icon" type="image/png" href={link('yg.png')}>
+    <script is:inline>
+      try {
+        document.documentElement.classList.toggle('night', localStorage.getItem('yg-theme') === 'night');
+        const remembered = JSON.parse(localStorage.getItem('yg-season') || 'null');
+        const seasons = ['winter', 'spring', 'summer', 'autumn'];
+        document.documentElement.dataset.season = seasons.includes(remembered)
+          ? remembered : seasons[Math.floor((new Date().getMonth() + 1) % 12 / 3)];
+        const size = Number(localStorage.getItem('yg-font'));
+        if (size >= 16 && size <= 26) document.documentElement.style.setProperty('--fs', size + 'px');
+      } catch {}
+    </script>
+    {analytics && <script is:inline defer src={analytics.scriptUrl} data-domain={analytics.domain}></script>}
+  </head>
+  <body id="top" data-page={reader ? "文章" : title || "文集"}>
+    {reader && <div class="progress" id="progress" aria-hidden="true"></div>}
+    <header>
+      <div class="wrap">
+        <a class="brand" href={link()}><span class="brandIconFrame"><img src={link('yg.png')} alt="yG" class="brandIcon"></span>历程</a>
+        <nav aria-label="主导航">
+          {navigation.map(([label, path]) => <a href={link(path)} class={isCurrent(path) ? "on" : undefined} aria-current={isCurrent(path) ? 'page' : undefined}>{label}</a>)}
+        </nav>
+        <div class="tools" id="tools">
+          <div class="seasonPicker">
+          <button type="button" id="season-trigger" hidden aria-controls="season-options" aria-expanded="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path id="season-symbol"/></svg>
+            <span></span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="season-options" hidden role="group" aria-label="季节主题"></div>
+          <select id="seasonSelect" class="seasonSelect" aria-label="季节主题">
+            <option value="auto">自动</option>
+            <option value="spring">春 · 细雨</option>
+            <option value="summer">夏 · 蝶影</option>
+            <option value="autumn">秋 · 落叶</option>
+            <option value="winter">冬 · 飘雪</option>
+          </select>
+          </div>
+          <a class="round" aria-label="搜索" title="搜索" href={link('search/')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          </a>
+          <button class="round" id="theme" type="button" aria-label="深色模式" aria-pressed="false" title="切换深色模式">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main"><slot /></main>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <footer class="wrap"><div class="between"><span>© yG　 · 　历程</span><a href="#top">回到顶部 ↑</a></div></footer>
+    <script is:inline defer src={link('reader.js')}></script>
+    <script is:inline defer src={link('seasons.js')}></script>
+  </body>
+</html>

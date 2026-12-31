@@ -1,0 +1,69 @@
+---
+import Layout from '../Layout.astro';
+import PostList from '../PostList.astro';
+import CategoryNav from '../CategoryNav.astro';
+import { getPosts, link, postLink } from '../blog';
+const posts = await getPosts();
+const selections = [
+  { season: 'winter', id: 'world1', label: '卷首选读', alt: '雪中的校园和一把红伞' },
+  { season: 'spring', id: 'inner1', label: '春日选读', alt: '春雨中的校园，路边开着粉色的花' },
+  { season: 'summer', id: 'inner2', label: '夏日选读', alt: '阳光穿过树荫，洒在教学楼前的草地上' },
+  { season: 'autumn', id: 'world3', label: '秋日选读', alt: '金黄的秋叶映着校园里的小路' },
+].map(item => {
+  const post = posts.find(post => post.id === item.id) || posts[0];
+  const paragraphs = post?.body?.trim().split(/\n\s*\n/) || [];
+  const quote = item.season === 'winter' ? paragraphs.at(-1)
+    : item.season === 'summer' && post?.id === 'inner2' ? paragraphs[0]?.split('，').slice(0,2).join('，') + '。'
+    : paragraphs[0]?.split(/(?<=。)/)[0];
+  const title = post?.data.title || '';
+  const parts = title === '秋天、水杉与想念' ? [title.slice(0,3), title.slice(3)]
+    : title === '不可战胜的夏天' ? [title.slice(0,4), title.slice(4)] : [title];
+  return { ...item, post, quote, parts };
+});
+const featured = selections[0].post;
+---
+<Layout>
+  {featured && <section class="cover firstView" id="cover" data-season="winter" aria-label="卷首选读">
+    <img src={link('winter.webp')} alt={selections[0].alt}>
+    <div class="intro">
+      <div class="kicker">{selections[0].label}</div>
+      <h1>{featured.data.title}</h1>
+      <p>{selections[0].quote}</p>
+      <a class="read" href={postLink(featured.id)}>阅读全文 <span aria-hidden="true">→</span></a>
+    </div>
+  </section>}
+  {selections.map(({season, post, label, quote, alt, parts}) => post &&
+    <template id={'art-' + season}>
+      <img src={link(season + '.webp')} alt={alt}>
+      <div class="intro">
+        <div class="kicker">{label}</div>
+        <h1>{parts.map(part => <span>{part}</span>)}</h1>
+        <p>{quote}</p>
+        <a class="read" href={postLink(post.id)}>阅读全文 <span aria-hidden="true">→</span></a>
+      </div>
+    </template>
+  )}
+  <div class="columns">
+    <aside id="catalog">
+      <div class="section"><h2>目录</h2></div>
+      <CategoryNav catalog />
+    </aside>
+    <section id="feed" aria-labelledby="feed-title">
+      <div class="section"><h2 id="feed-title">全部作品 <span class="num">{posts.length}</span></h2>
+        {posts.length > 1 && <button type="button" id="random-post" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-4M14 9c1.5-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>随读一篇
+        </button>}
+      </div>
+      <div class="mobileCategories"><CategoryNav /></div>
+      <PostList posts={posts} />
+    </section>
+    <aside class="rightRail">
+      <div class="section"><h2>再读一篇</h2></div>
+      <div class="asideBlock">
+        {posts.filter(post => post.id !== featured?.id).slice(0, 4).map(post =>
+          <a href={postLink(post.id)}><span>{post.data.title}</span><span class="quiet">{post.data.category}</span></a>
+        )}
+      </div>
+    </aside>
+  </div>
+</Layout>
