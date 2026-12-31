@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+private-preview/
+.env
+.env.*
+.DS_Store
