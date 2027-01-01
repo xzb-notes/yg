@@ -5,3 +5,8 @@ private-preview/
 .env
 .env.*
 .DS_Store
+public/yg-thumbs/
+.yg-local/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
