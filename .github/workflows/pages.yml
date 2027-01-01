@@ -28,8 +28,13 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
+          YG_WALINE_SERVER_URL: ${{ vars.YG_WALINE_SERVER_URL }}
+          YG_STATS_URL: ${{ vars.YG_STATS_URL }}
+          YG_VIEWS: ${{ vars.YG_VIEWS || 'on' }}
           BLOG_SITE: ${{ steps.pages.outputs.origin }}
           BLOG_BASE: ${{ steps.pages.outputs.base_path || '/' }}
+      - name: Check output before upload
+        run: npm run check
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
