@@ -1,0 +1,45 @@
+---
+import { localMode } from './site-services';
+interface Props {
+  preview: boolean;
+  issues?: boolean;
+  article?: boolean;
+  reply?: boolean;
+}
+const {preview, issues = false, article = false, reply = false} = Astro.props;
+const trial = localMode && !preview;
+const id = reply ? 'reply' : 'letter';
+const action = reply ? '回复' : '留言';
+---
+<form class:list={['letter-form', {'inline-reply': reply}]} hidden autocomplete="off">
+  {reply && <div class="reply-target">
+    <span>回复 <b></b></span>
+    <button type="button" data-cancel>取消回复</button>
+  </div>}
+  <label class="letter-body">
+    <textarea id={id + '-text'} required maxlength="1000" rows={reply ? 2 : 3} aria-label={action + '内容'}
+      placeholder={reply ? '写下你的回复…' : article ? '写下你的读后感…' : '见字如面，'}></textarea>
+    <span class="letter-count" aria-hidden="true"></span>
+  </label>
+  {!issues && (
+    <div class="letter-fields">
+      <label class="letter-field">昵称<input id={id + '-name'} type="text" maxlength="32" required autocomplete="nickname" placeholder="怎么称呼你？" /></label>
+      <button class="optional" hidden={trial} type="button" aria-controls={id + '-more'} aria-expanded="false">
+        邮箱和网址（选填）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+      </button>
+      <div class="optional-fields" id={id + '-more'} hidden>
+        <label class="letter-field">邮箱<input id={id + '-email'} type="email" maxlength="120" autocomplete="email" placeholder="不会公开显示" /></label>
+        <label class="letter-field">网址<input id={id + '-site'} type="url" maxlength="256" autocomplete="url" placeholder="https://" /></label>
+        <p>邮箱不会显示在页面上。填写网址后，其他人可点击昵称访问你的主页。</p>
+      </div>
+    </div>
+  )}
+  <div class="letter-foot">
+    <p id={id + '-note'}>{preview ? '本地试写，刷新即清空' : issues ? '用 GitHub 账号公开发表。' : trial ? '仅存本机，审核通过后显示' : '昵称和' + action + '将公开，可能需要审核'}</p>
+    <button type="submit" class="send-letter" aria-describedby={id + '-note'}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3"/></svg>
+      <span>{issues ? '去 GitHub 确认 ↗' : (preview ? '预览' : trial ? '提交' : '寄出') + action}</span>
+    </button>
+  </div>
+  <p class="send-result" role="status"></p>
+</form>

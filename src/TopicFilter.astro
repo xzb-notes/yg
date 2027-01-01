@@ -1,0 +1,13 @@
+---
+import { categories } from './blog';
+interface Props { id: string; count: number; hide?: boolean }
+const {id, count, hide = false} = Astro.props;
+---
+<div class="search-scope" hidden={hide}>
+  <div role="group" aria-label="按主题筛选">
+    {['', ...categories.map(group => group.name)].map(name => (
+      <button type="button" data-filter={name} aria-pressed={String(!name)}>{name || '全部'}</button>
+    ))}
+  </div>
+  <p class="quiet" id={id} aria-live="polite">共 {count} 篇</p>
+</div>

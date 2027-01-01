@@ -1,6 +1,7 @@
 ---
+import { picture } from '../../pictures';
 import Layout from '../../Layout.astro';
-import { categories, categoryLink, getPosts, postLink, link } from '../../blog';
+import { categories, categoryLink, getPosts, postLink } from '../../blog';
 const posts = await getPosts();
 const illustrations = { world: 'autumn', memory: 'summer', inner: 'spring' };
 ---
@@ -11,7 +12,7 @@ const illustrations = { world: 'autumn', memory: 'summer', inner: 'spring' };
       const list = posts.filter(post => post.data.category === name);
       return <section class="collection">
         <a class="collectionArt" href={categoryLink(name)}>
-          <img src={link(illustrations[id] + '.webp')} loading="lazy" alt="" />
+          <img {...picture(illustrations[id] + '.webp', 'topic')} loading="lazy" alt="" />
           <h2>{name} <small>{list.length} 篇</small></h2>
         </a>
         <div class="collectionIndex">

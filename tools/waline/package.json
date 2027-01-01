@@ -1,0 +1,8 @@
+{
+  "name": "yg-local-waline",
+  "private": true,
+  "description": "可选的本机留言审核体验，和静态博客分开安装",
+  "dependencies": {
+    "@waline/vercel": "1.45.0"
+  }
+}

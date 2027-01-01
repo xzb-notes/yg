@@ -1,14 +1,24 @@
 ---
+import SectionTitle from '../SectionTitle.astro';
 import Layout from '../Layout.astro';
 import PostList from '../PostList.astro';
-import { getPosts } from '../blog';
+import { getPosts, link } from '../blog';
 const posts = await getPosts();
 ---
 <Layout title="收藏">
   <section class="listing" id="saved-list">
-    <h1>我的收藏</h1><p class="quiet" id="saved-status" aria-live="polite"></p>
-    <p class="quiet" id="empty-saved" hidden>点文章旁的书签，就能在这台设备上找到它。</p>
-    <PostList posts={posts} />
+    <SectionTitle wide title="我的收藏" art="post-images/memory1.webp" />
+    <p class="quiet" id="saved-status" aria-live="polite"></p>
+    <div id="empty-saved" class="quiet-panel" hidden>
+      <svg viewBox="0 0 62 51" aria-hidden="true">
+        <path d="M31 14Q18 5 4 10v33q14-5 27 3 13-8 27-3V10q-14-5-27 4Zm0 1v30M10 17q8-2 15 2m-15 5q8-2 15 2m-15 5q8-2 15 2"/>
+        <path d="M43 6h9v21l-4.5-4L43 27Z" fill="var(--rust)"/>
+      </svg>
+      <h2>还没有收藏的文章</h2>
+      <p>点一下文章上的书签，<span>下次就能在这里接着读。</span></p>
+      <a class="soft-action" href={link() + '#feed'}>去文集看看 <span class="arrow" aria-hidden="true"></span></a>
+    </div>
+    <PostList posts={posts} savedOnly />
     <noscript><p>启用 JavaScript 后可查看本机收藏。</p></noscript>
   </section>
 </Layout>

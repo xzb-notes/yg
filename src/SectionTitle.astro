@@ -1,0 +1,14 @@
+---
+import { picture } from './pictures';
+interface Props {
+  title: string;
+  art: string;
+  count?: number;
+  wide?: boolean;
+}
+const { title, art, count } = Astro.props;
+---
+<div class="sectionArt">
+  <img {...picture(art, Astro.props.wide ? 'wide' : 'banner')} alt="" />
+  <h1>{title}{count !== undefined && <small>{count} 篇</small>}</h1>
+</div>

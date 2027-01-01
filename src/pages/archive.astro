@@ -1,4 +1,6 @@
 ---
+import SectionTitle from '../SectionTitle.astro';
+import TopicFilter from '../TopicFilter.astro';
 import Layout from '../Layout.astro';
 import { getPosts, postLink } from '../blog';
 const posts = await getPosts();
@@ -11,12 +13,19 @@ for (const post of [...posts].sort((a,b) => (b.data.date ?? '').localeCompare(a.
 ---
 <Layout title="归档">
   <section class="listing archive">
-    <h1>归档 <small>{posts.length} 篇</small></h1>
+    <SectionTitle title="归档" art="autumn.webp" />
+    <TopicFilter id="archive-status" count={posts.length} hide />
     {[...groups].map(([month, list]) => <section class="month">
-      <h2>{month ? month.slice(0,4) + ' 年 ' + Number(month.slice(5)) + ' 月' : '未标日期'}</h2>
-      {list.map(({id, data}) => <a href={postLink(id)}>
+      <h2>{month ? month.slice(0,4) + ' 年 ' + Number(month.slice(5)) + ' 月' : '未标日期'}<small>{list.length} 篇</small></h2>
+      {list.map(({id, data}) => <a href={postLink(id)} data-archive-id={id} data-topic={data.category}>
         {data.date && <time datetime={data.date}>{data.date.slice(8)} 日</time>}
-        <strong>{data.title}</strong>
+        <span class="archive-caption">
+          <strong>{data.title}</strong>
+          <span class="archive-progress" hidden></span>
+        </span>
+        <span class="archive-saved" hidden>
+          <svg viewBox="0 0 24 24" role="img" aria-label="已收藏"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+        </span>
         <span class="quiet">{data.category}</span>
       </a>)}
     </section>)}

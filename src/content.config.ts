@@ -12,6 +12,8 @@ export const collections = {
       cover: z.string().optional(),
       coverAlt: z.string().optional(),
       date: z.iso.date().optional(),
+      // 写作日与发布时刻分别保存，已有日期不当作公开发布时间。
+      published: z.iso.datetime({offset:true}).optional(),
     }),
   }),
 };
