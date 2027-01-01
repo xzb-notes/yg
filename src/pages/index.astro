@@ -1,11 +1,17 @@
 ---
+import { picture } from '../pictures';
 import Layout from '../Layout.astro';
 import PostList from '../PostList.astro';
 import CategoryNav from '../CategoryNav.astro';
-import { getPosts, link, postLink } from '../blog';
+import Frontispiece from '../Frontispiece.astro';
+import { getPosts } from '../blog';
 const posts = await getPosts();
+// 首页首行各选一篇。分类、归档、上下篇仍沿用原有顺序。
+const opening = ['world2', 'memory3', 'inner4'];
+const highlights = opening.flatMap(id => posts.filter(post => post.id === id));
+const gallery = [...highlights, ...posts.filter(post => !opening.includes(post.id))];
 const selections = [
-  { season: 'winter', id: 'world1', label: '卷首选读', alt: '雪中的校园和一把红伞' },
+  { season: 'winter', id: 'world1', label: '冬日选读', alt: '雪中的校园和一把红伞' },
   { season: 'spring', id: 'inner1', label: '春日选读', alt: '春雨中的校园，路边开着粉色的花' },
   { season: 'summer', id: 'inner2', label: '夏日选读', alt: '阳光穿过树荫，洒在教学楼前的草地上' },
   { season: 'autumn', id: 'world3', label: '秋日选读', alt: '金黄的秋叶映着校园里的小路' },
@@ -23,47 +29,39 @@ const selections = [
 const featured = selections[0].post;
 ---
 <Layout>
-  {featured && <section class="cover firstView" id="cover" data-season="winter" aria-label="卷首选读">
-    <img src={link('winter.webp')} alt={selections[0].alt}>
-    <div class="intro">
-      <div class="kicker">{selections[0].label}</div>
-      <h1>{featured.data.title}</h1>
-      <p>{selections[0].quote}</p>
-      <a class="read" href={postLink(featured.id)}>阅读全文 <span aria-hidden="true">→</span></a>
-    </div>
+  {featured && <section class="cover firstView" id="cover" data-season="winter" aria-label="冬日选读">
+    <noscript><img {...picture('winter.webp','winter')} alt={selections[0].alt} /></noscript>
+    <Frontispiece selection={selections[0]} />
   </section>}
-  {selections.map(({season, post, label, quote, alt, parts}) => post &&
-    <template id={'art-' + season}>
-      <img src={link(season + '.webp')} alt={alt}>
-      <div class="intro">
-        <div class="kicker">{label}</div>
-        <h1>{parts.map(part => <span>{part}</span>)}</h1>
-        <p>{quote}</p>
-        <a class="read" href={postLink(post.id)}>阅读全文 <span aria-hidden="true">→</span></a>
-      </div>
+  {selections.map(selection => selection.post &&
+    <template id={'art-' + selection.season}>
+      <img {...picture(selection.season + '.webp', selection.season === 'winter' ? 'winter' : 'front')} alt={selection.alt} fetchpriority="high">
+      <Frontispiece selection={selection} />
     </template>
   )}
-  <div class="columns">
-    <aside id="catalog">
-      <div class="section"><h2>目录</h2></div>
-      <CategoryNav catalog />
-    </aside>
-    <section id="feed" aria-labelledby="feed-title">
-      <div class="section"><h2 id="feed-title">全部作品 <span class="num">{posts.length}</span></h2>
-        {posts.length > 1 && <button type="button" id="random-post" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-4M14 9c1.5-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>随读一篇
-        </button>}
-      </div>
-      <div class="mobileCategories"><CategoryNav /></div>
-      <PostList posts={posts} />
-    </section>
-    <aside class="rightRail">
-      <div class="section"><h2>再读一篇</h2></div>
-      <div class="asideBlock">
-        {posts.filter(post => post.id !== featured?.id).slice(0, 4).map(post =>
-          <a href={postLink(post.id)}><span>{post.data.title}</span><span class="quiet">{post.data.category}</span></a>
-        )}
-      </div>
-    </aside>
-  </div>
+  {featured && <script is:inline>
+    // 模板里的图片在选择季节前不会下载，首次访问也无需先闪过冬天。
+    (() => {
+      const cover = document.getElementById('cover');
+      const season = document.documentElement.dataset.season || 'winter';
+      const art = document.importNode(document.getElementById('art-' + season).content, true);
+      cover.dataset.season = season;
+      cover.setAttribute('aria-label', art.querySelector('.kicker').textContent.trim());
+      cover.replaceChildren(art);
+    })();
+  </script>}
+  <section id="feed" aria-label="全部作品">
+    <div class="contentsHead">
+      <CategoryNav />
+      {posts.length > 1 && <button type="button" id="random-post" hidden aria-label="随读一篇">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-4M14 9c1.5-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>
+        <span>随读一篇</span>
+      </button>}
+    </div>
+    <a class="resume-last" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14"/></svg>
+      <span>继续读</span><strong></strong><span class="resume-percent"></span><span class="arrow" aria-hidden="true"></span>
+    </a>
+    <PostList posts={gallery} />
+  </section>
 </Layout>

@@ -11,11 +11,14 @@ async function convert(folder = '') {
     } else if (name.endsWith('.html')) {
       const html = await readFile(target, 'utf8');
       const local = (url) => {
-        const file = join(destination, url.slice(1), url.endsWith('/') ? 'index.html' : '');
-        return relative(dirname(target), file).split(sep).join('/');
+        const [, part, suffix] = url.match(/^([^?#]*)(.*)$/);
+        const file = join(destination, part.slice(1), part.endsWith('/') ? 'index.html' : '');
+        return relative(dirname(target), file).split(sep).join('/') + suffix;
       };
       const converted = html
         .replace(/\b(href|src)="(\/(?!\/)[^"]*)"/g, (_, attr, url) => attr + '="' + local(url) + '"')
+        .replace(/\bsrcset="([^"]+)"/g, (_, set) => 'srcset="' +
+          set.replace(/(^|,\s*)(\/(?!\/)[^,\s]+)/g, (_, gap, url) => gap + local(url)) + '"')
         .replace(/"url":"(\/(?!\/)[^"]*)"/g, (_, url) => '"url":"' + local(url) + '"');
       await writeFile(target, converted);
 

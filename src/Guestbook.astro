@@ -1,0 +1,111 @@
+---
+import './guestbook.css';
+import LetterForm from './LetterForm.astro';
+import { picture } from './pictures';
+import { repository, walineServer, localMode } from './site-services';
+import { getPosts, link, postLink } from './blog';
+
+interface Props { article?: string }
+const { article } = Astro.props;
+const preview = !Astro.site || (localMode && !walineServer);
+const server = preview ? '' : walineServer;
+const issues = !preview && !server && repository ? 'https://github.com/' + repository + '/issues' : '';
+const prefix = '【历程留言】';
+const subject = prefix + (article ? '《' + article + '》' : '写给 yG');
+const inbox = issues + '?' + new URLSearchParams({ q: 'is:issue in:title "' + (article ? subject : prefix) + '"' });
+const posts = !article && (preview || server) ? await getPosts() : [];
+const samples = preview && !article ? {
+  messages: [
+    {objectId: 'sample1', nick: '小满', comment: '在晚自习下课的路上读完了《雪天》。我们这里也下雪了。', children: [
+      {objectId: 'sample2', nick: 'yG', type: 'administrator', comment: '那就算我们一起看了一场雪。回去的路上慢点走。', pid: 'sample1'}
+    ]}
+  ],
+  recent: [
+    {objectId: 'sample3', nick: '阿屿', comment: '想起以前教室门口那两棵水杉，一到秋天，整个走廊都是金色的。', url: postLink('world3')},
+    {objectId: 'sample4', nick: '南风', comment: '读到这里，我也想给爷爷打个电话了。', url: postLink('memory1')}
+  ]
+} : null;
+---
+<section class="guestbook" id="letters" aria-labelledby="guest-heading"
+  data-local-mail={localMode && server ? "yes" : undefined} data-server={server || undefined} data-preview={preview || undefined}
+  data-path={Astro.url.pathname} data-repository={issues ? repository : undefined}
+  data-prefix={issues ? prefix : undefined} data-subject={issues && article ? subject : undefined}>
+  <div class="letter-paper">
+    <div class="letter-head">
+      <h2 id="guest-heading">{article ? '读完这一篇' : '写给 yG'}</h2>
+      <p>{article ? '哪一句让你停了一会儿？' : '最近过得怎么样？'}</p>
+      <div class="postmark" aria-hidden="true">
+        <span class="stamp">
+          {['winter', 'spring', 'summer', 'autumn'].map(season =>
+            <img data-art={season} {...picture(season + '.webp', 'stamp')} alt="" loading="lazy" />
+          )}
+        </span>
+        <svg viewBox="0 0 114 60">
+          <circle cx="63" cy="30" r="26"/><circle cx="63" cy="30" r="22"/>
+          <path d="M1 22q8-5 18 0t19 0M1 29q8-5 18 0t18 0M1 36q8-5 18 0t19 0"/>
+          <path d="M51 21h24M51 39h24"/>
+          <text x="63" y="35" text-anchor="middle">yG</text>
+        </svg>
+      </div>
+    </div>
+    {(preview || server || issues) ? (
+      <LetterForm preview={preview} issues={Boolean(issues)} article={Boolean(article)} />
+    ) : <p class="letter-quiet">留言簿暂未开放。</p>}
+    <noscript><p>请开启 JavaScript 后写留言。</p></noscript>
+  </div>
+  {(preview || server) && (
+    <div class="inbox">
+      <template id="reply-editor"><LetterForm preview={preview} reply /></template>
+      <div class="inbox-head">
+        {posts.length > 0 ? (
+          <div class="inbox-filters" role="group" aria-label="选择留言范围">
+            <button type="button" data-threads aria-pressed="true" aria-controls="threads">
+              <span data-inbox-title>来信与回信</span><span class="letter-total"></span>
+            </button>
+            <button type="button" data-recent aria-pressed="false" aria-controls="recent">近期文章留言</button>
+          </div>
+        ) : <h2>本篇留言<span class="letter-total"></span></h2>}
+        <button class="refresh-letters" type="button" aria-label="刷新留言" title="刷新留言" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
+        </button>
+      </div>
+      <div id="threads" data-thread-pane>
+        <ol class="messages" data-messages></ol>
+        <div class="inbox-empty" hidden>
+          <svg viewBox="0 0 56 44" aria-hidden="true">
+            <path d="M5 17 28 3l23 14v23H5Zm0 0 23 14 23-14M5 40l18-12m10 0 18 12"/>
+            <path d="M12 21V10h32v11M20 16h16M20 21h8" fill="var(--paper)"/>
+          </svg>
+          <p>还没有留言，来写下第一句吧。</p>
+        </div>
+        <p class="letter-quiet" role="status" data-message-status></p>
+        <button type="button" class="more-letters" hidden data-more>加载更多</button>
+      </div>
+      {posts.length > 0 && (
+        <div id="recent" data-recent-pane hidden>
+          <ol class="messages"></ol>
+          <p class="letter-quiet" role="status"></p>
+          <button type="button" class="more-letters" hidden>重试</button>
+          <template id="letter-posts">
+            {posts.map(post => <a data-path={postLink(post.id)} href={postLink(post.id)}>{post.data.title}</a>)}
+          </template>
+        </div>
+      )}
+    </div>
+  )}
+  {issues && (
+    <div class="inbox">
+      <div class="inbox-head">
+        <button type="button" data-read-messages hidden>查看留言</button>
+        <a href={inbox} target="_blank" rel="noopener noreferrer">在 GitHub 查看 ↗</a>
+      </div>
+      <p class="letter-quiet" role="status" data-message-status></p>
+      <ol class="messages" data-messages></ol>
+      <a hidden data-issue-draft href={issues + '/new?' + new URLSearchParams({ title: subject })} rel="noopener noreferrer" target="_blank"></a>
+    </div>
+  )}
+  {article && <a class="to-book" href={link('guestbook/')}>前往留言簿 →</a>}
+  {samples && <script type="application/json" id="sample-letters" is:inline set:html={JSON.stringify(samples)}></script>}
+</section>
+{(preview || server || issues) && <script is:inline defer src={link('guestbook.js')}></script>}
+{issues && <script is:inline defer src={link('issues.js')}></script>}

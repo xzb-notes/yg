@@ -1,21 +1,32 @@
 ---
+import GalleryImage from './GalleryImage.astro';
 import { type CollectionEntry } from 'astro:content';
-import { categoryLink, excerpt, postLink } from './blog';
-interface Props { posts: CollectionEntry<'posts'>[] }
-const { posts } = Astro.props;
+import { excerpt, postLink } from './blog';
+interface Props { posts: CollectionEntry<'posts'>[]; savedOnly?: boolean }
+const { posts, savedOnly = false } = Astro.props;
 ---
-{posts.map((post) => (
-  <article class="row" data-post={post.id}>
-    <div class="when">{post.data.date
-      ? <time datetime={post.data.date}><b>{post.data.date.slice(8)}</b>{Number(post.data.date.slice(5,7))} 月</time>
-      : <a class="sectionName" href={categoryLink(post.data.category)}>{post.data.category}</a>}</div>
-    <a href={postLink(post.id)}>
-      <h3>{post.data.title}</h3>
-      <p>{excerpt(post.body)}</p>
-      <div class="entryMeta">{post.data.date && <span>{post.data.category}</span>}<span>约 {Math.max(1, Math.ceil((post.body?.length || 0) / 450))} 分钟</span></div>
-    </a>
-    <button class="round" type="button" data-save={post.id} aria-label={'收藏《' + post.data.title + '》'} aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
-    </button>
-  </article>
-))}
+<div class="stories">
+  {posts.map(({id, data, body}, index) => (
+    <article class="row story" hidden={savedOnly} data-post={id} data-topic={data.category}>
+      <a href={postLink(id)}>
+        <GalleryImage file={data.cover || 'spring.webp'} deferred={savedOnly || index !== 0} />
+        <div class="storyCopy">
+          <div class="storyMeta">
+            <span>{data.category}</span>
+            {data.date && <time datetime={data.date}>{data.date.replaceAll('-', '.')}</time>}
+          </div>
+          <h2>{data.title}</h2>
+          <p>{excerpt(body)}</p>
+          <div class="storyFoot">
+            <span>约 {Math.max(1, Math.ceil((body?.length || 0) / 450))} 分钟</span>
+            <span class="reading-label" hidden></span>
+            <span class="arrow" aria-hidden="true"></span>
+          </div>
+        </div>
+      </a>
+      <button class="round" type="button" data-save={id} aria-label={'收藏《' + data.title + '》'} aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+      </button>
+    </article>
+  ))}
+</div>

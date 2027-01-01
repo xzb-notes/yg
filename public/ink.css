@@ -1,0 +1,8 @@
+/* Ma Shan Zheng, SIL OFL 1.1. Local subset for the anthology's headings. */
+@font-face {
+  font-family: 'YG Ink';
+  src: url('./ink.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}

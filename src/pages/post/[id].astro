@@ -1,8 +1,12 @@
 ---
+import { existsSync, readFileSync } from 'node:fs';
+import { picture } from '../../pictures';
 import { render } from 'astro:content';
 import Layout from '../../Layout.astro';
-import { services } from '../../site-services';
-import { categoryLink, getPosts, postLink, excerpt, link } from '../../blog';
+import Guestbook from '../../Guestbook.astro';
+import { services, counterEnabled, walineServer, localMode } from '../../site-services';
+import { categoryLink, getPosts, postLink } from '../../blog';
+import { articleID, shareLink, summary } from '../../publication';
 export async function getStaticPaths() {
   const posts = await getPosts();
   return posts.map((post, index) => ({
@@ -12,17 +16,26 @@ export async function getStaticPaths() {
 }
 const { post, previous, next } = Astro.props;
 const { Content } = await render(post);
-const comments = Astro.site ? services.comments : null;
+// file:// 文件从不同目录绘制到画布后，部分浏览器不允许保存。
+// 双击版仅内嵌本篇所需的缩略图，网站直接复用已经加载的篇头画。
+const inline = process.env.npm_lifecycle_event === 'offline';
+const artFile = post.data.cover?.match(/^post-images\/([a-zA-Z0-9_-]+)\.webp$/)?.[1];
+const thumb = artFile && 'public/yg-thumbs/post-images/' + artFile + '-800.webp';
+const localArtwork = inline && {
+  cover: thumb && existsSync(thumb) ? 'data:image/webp;base64,' + readFileSync(thumb).toString('base64') : '',
+  logo: 'data:image/png;base64,' + readFileSync('public/yg-thumbs/yg-96.png').toString('base64'),
+};
+const comments = Astro.site && !localMode && !walineServer ? services.comments : null;
 ---
-<Layout title={post.data.title} description={excerpt(post.body)} cover={post.data.cover} reader>
+<Layout title={post.data.title} description={summary(post.body)} article={post} reader>
   <div class="articleTop between">
     <a id="return-link" href={categoryLink(post.data.category)}>← {post.data.category}</a>
     <div class="tools">
       <button type="button" id="focus-mode" aria-pressed="false" aria-label="沉浸阅读" title="沉浸阅读" class="round">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
       </button>
-      <button class="round" type="button" data-font="-1" aria-label="缩小字号">A−</button>
-      <button class="round" type="button" data-font="1" aria-label="放大字号">A+</button>
+      <button class="round" type="button" data-font="-1" aria-label="A− 缩小字号" title="缩小字号">A−</button>
+      <button class="round" type="button" data-font="1" aria-label="A+ 放大字号" title="放大字号">A+</button>
       <button class="round" type="button" data-save={post.id} aria-label={'收藏《' + post.data.title + '》'} aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
       </button>
@@ -30,26 +43,50 @@ const comments = Astro.site ? services.comments : null;
   </div>
   <article class="reader" data-id={post.id}>
     <div class="readerTitle">
-      <a class="quiet" href={categoryLink(post.data.category)}>{post.data.category}</a>
+      <div class="storyMeta">
+        <a href={categoryLink(post.data.category)}>{post.data.category}</a>
+        {post.data.date && <time datetime={post.data.date}>{post.data.date.replaceAll('-', '.')}</time>}
+        {counterEnabled && Astro.site && <span class="post-views" data-stat="page_pv" data-label="浏览" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span data-value></span>
+        </span>}
+        {!comments && <a class="jump-to-letters" href="#letters" aria-label="前往本篇留言">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M8 9h8M8 13h5"/></svg>
+          <span>留言</span>
+        </a>}
+      </div>
       <h1>{post.data.title}</h1>
-      {post.data.date && <time class="quiet" datetime={post.data.date}>{post.data.date}</time>}
     </div>
     {post.data.cover && (
       <img
         class="postIllustration"
-        src={link(post.data.cover)}
+        {...picture(post.data.cover, 'post')}
         alt={post.data.coverAlt ?? ''}
         width="1440"
         height="960"
         fetchpriority="high"
       />
     )}
-    <div class="prose"><Content /></div>
+    <div class="prose" id="text"><Content /></div>
     <div class="signature" aria-hidden="true"><span>yG</span></div>
+    <div class="share-post" role="group" aria-label="分享这篇文章">
+      <button type="button" id="choose-quote" hidden aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6H5a2 2 0 0 0-2 2v5h6v-3H3m6 3c0 3-2 5-5 6M21 6h-5a2 2 0 0 0-2 2v5h6v-3h-6m6 3c0 3-2 5-5 6"/></svg>摘抄卡
+      </button>
+      <a href={shareLink(articleID(post.id))} download={post.data.title + ' · yG.jpg'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m4 18 6-5 3 2 4-5 4 5"/></svg>
+        保存分享图
+      </a>
+      {Astro.site && !localMode && <button hidden id="copy-article" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>
+        复制链接
+      </button>}
+    </div>
     <nav class="between turn" aria-label="篇章顺序">
-      {previous ? <a href={postLink(previous.id)}>← {previous.data.title}</a> : <span />}
-      {next && <a href={postLink(next.id)}>{next.data.title} →</a>}
+      {previous ? <a href={postLink(previous.id)}><span>← 上一篇</span>{previous.data.title}</a> : <span />}
+      {next && <a href={postLink(next.id)}><span>下一篇 →</span>{next.data.title}</a>}
     </nav>
+    {!comments && <Guestbook article={post.data.title} />}
     {comments && <section class="comments" aria-label="留言">
       <h2>留言</h2>
       <script is:inline src="https://giscus.app/client.js"
@@ -60,17 +97,49 @@ const comments = Astro.site ? services.comments : null;
         data-loading="lazy" crossorigin="anonymous" async></script>
     </section>}
   </article>
+  <div id="phrase-bar" role="group" aria-label="在正文中查找" hidden>
+    <span class="phrase-label"></span>
+    <span class="phrase-position" role="status" aria-live="polite"></span>
+    <button type="button" data-prev aria-label="上一处">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+    </button>
+    <button type="button" data-next aria-label="下一处">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+    </button>
+    <button type="button" data-dismiss aria-label="关闭查找">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+  </div>
   <button type="button" id="clip-quote" hidden>生成摘抄卡</button>
+  {localArtwork && <script is:inline id="quote-art" type="application/json" set:html={JSON.stringify(localArtwork)} />}
   <dialog id="quote-card" aria-labelledby="quote-heading">
     <div class="dlgHead between">
-      <h2 id="quote-heading">摘抄</h2>
+      <h2 id="quote-heading">摘抄卡</h2>
       <button class="round" type="button" aria-label="关闭">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
       </button>
     </div>
     <div class="dlgBody">
       <img alt="" />
-      <a download={post.data.title + ' · yG.png'}>保存图片</a>
+    </div>
+    <div class="quote-controls">
+      <div class="quote-pick" role="group" aria-label="选择摘抄段落">
+        <button type="button" data-quote-prev aria-label="上一段">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5 7 12l7 7"/></svg>
+        </button>
+        <select aria-label="选择摘抄段落"></select>
+        <button type="button" data-quote-next aria-label="下一段">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="quote-action">
+        <div role="group" aria-label="卡片样式">
+          <button type="button" data-quote-mode="art" aria-pressed="true">配图</button>
+          <button type="button" data-quote-mode="plain" aria-pressed="false">素笺</button>
+        </div>
+        <a download={post.data.title + ' · yG.png'}>保存图片</a>
+      </div>
+      <p role="status" class="quote-status"></p>
     </div>
   </dialog>
 </Layout>

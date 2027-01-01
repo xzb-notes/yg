@@ -1,0 +1,17 @@
+---
+import { picture, gallerySource } from './pictures';
+interface Props { file:string; deferred:boolean }
+const {file, deferred} = Astro.props;
+const fallback = picture(file,'gallery');
+const modern = gallerySource(file);
+const Frame = deferred ? 'template' : 'div';
+---
+<div class="illustration">
+  <Frame>
+    <picture>
+      {modern && <source {...modern}/>}
+      <img {...fallback} alt="" decoding="async" width="1440" height="960" />
+    </picture>
+  </Frame>
+  {deferred && <noscript><img {...fallback} alt="" width="1440" height="960" loading="lazy" /></noscript>}
+</div>

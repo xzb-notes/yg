@@ -1,4 +1,5 @@
 ---
+import SectionTitle from '../../SectionTitle.astro';
 import Layout from '../../Layout.astro';
 import CategoryNav from '../../CategoryNav.astro';
 import PostList from '../../PostList.astro';
@@ -11,10 +12,11 @@ export async function getStaticPaths() {
   }));
 }
 const { name, posts } = Astro.props;
+const art = name === '人间' ? 'autumn.webp' : name === '故人' ? 'summer.webp' : 'spring.webp';
 ---
 <Layout title={name}>
   <section class="listing topicPage">
-    <h1>{name}</h1>
+    <SectionTitle wide title={name} art={art} count={posts.length} />
     <CategoryNav current={name} />
     <PostList posts={posts} />
   </section>

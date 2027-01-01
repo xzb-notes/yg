@@ -1,22 +1,33 @@
 ---
+import SectionTitle from '../SectionTitle.astro';
 import Layout from '../Layout.astro';
+import TopicFilter from '../TopicFilter.astro';
 import { excerpt, getPosts, postLink } from '../blog';
+import { picture } from '../pictures';
 const posts = await getPosts();
-const entries = posts.map(post => ({
-  title: post.data.title,
-  category: post.data.category,
-  body: post.body,
-  excerpt: excerpt(post.body),
-  url: postLink(post.id),
+const entries = posts.map((post, index) => ({
+  index, title: post.data.title, category: post.data.category, date: post.data.date,
+  body: post.body, excerpt: excerpt(post.body), url: postLink(post.id),
 }));
 ---
 <Layout title="搜索">
-  <section class="listing">
-    <h1>搜索</h1>
-    <label class="quiet" for="query">搜索标题、分类或正文</label>
-    <input type="search" id="query" class="search" placeholder="输入关键词" autocomplete="off">
-    <p class="quiet" id="search-status" aria-live="polite">共 {posts.length} 篇文章</p>
+  <section class="listing search-page">
+    <SectionTitle title="搜索" art="post-images/inner3.webp" />
+    <label class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+      <input type="search" id="query" class="search" aria-label="搜索标题、主题或正文"
+        placeholder="搜索标题、主题或正文" enterkeyhint="search" autocomplete="off">
+    </label>
+    <TopicFilter id="search-status" count={posts.length} />
     <div id="results"></div>
+    <div id="no-results" class="quiet-panel" hidden>
+      <h2>没有找到匹配的文章</h2>
+      <p>试试更短的关键词，或换一个主题。</p>
+      <button type="button" class="soft-action">清空筛选</button>
+    </div>
+    <template id="search-covers">
+      {posts.map(post => <img {...picture(post.data.cover || 'spring.webp','mini')} width="84" height="62" loading="lazy" alt="" />)}
+    </template>
     <script is:inline type="application/json" id="search-index" set:html={JSON.stringify(entries).replace(/</g, '\\u003c')} />
     <noscript><p>全文搜索需要 JavaScript。也可以从主题页浏览文章。</p></noscript>
   </section>

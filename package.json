@@ -3,12 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "astro build",
-    "dev": "astro dev",
+    "build": "node scripts/images.mjs && astro build",
+    "dev": "node scripts/images.mjs && astro dev",
+    "check": "node scripts/check.mjs",
+    "test:stats": "node --test tests/visits.test.mjs",
+    "local:letters": "node tools/serve.mjs local --letters",
+    "local": "node tools/serve.mjs local",
+    "stats:serve": "node tools/serve.mjs public",
+    "stats:report": "node tools/serve.mjs report",
     "preview": "astro preview",
-    "offline": "astro build --outDir private-preview && node scripts/offline.mjs"
+    "offline": "node scripts/images.mjs && astro build --outDir private-preview && node scripts/offline.mjs"
   },
   "dependencies": {
-    "astro": "^7.5.5"
+    "astro": "^7.5.5",
+    "fontkitten": "1.0.3",
+    "sharp": "0.35.6"
   }
 }
